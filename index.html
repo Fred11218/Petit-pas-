@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Petits Pas</title>
+<meta name="description" content="Routines quotidiennes à points">
+<meta name="theme-color" content="#F2F5F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A1A20" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Petits Pas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/* Concept : un carnet de poche. Un anneau de score en tête, une liste d'actions à cocher, puis des bilans par semaine et par mois. Lagon et corail, sans décor inutile. */
+:root{
+  --bg:#F2F5F6; --surface:#FFFFFF; --surface-2:#E8EDEF; --fg:#10222B; --muted:#556A73;
+  --line:#D3DCE0; --ctl:#8AA0A9;
+  --accent:#C8431E; --on-accent:#FFFFFF;
+  --ok:#0B7F7A; --on-ok:#FFFFFF;
+  --c1:#C8431E; --c2:#0B7F7A; --c3:#4F63C4; --c4:#9A6B00;
+  --font-display:ui-rounded,"SF Pro Rounded","Avenir Next",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-body:-apple-system,system-ui,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A1A20; --surface:#12262E; --surface-2:#1A323C; --fg:#E8F1F3; --muted:#93AAB3;
+    --line:#24404B; --ctl:#5E7B87;
+    --accent:#FF7A52; --on-accent:#2A0E04;
+    --ok:#3CC7BE; --on-ok:#04201E;
+    --c1:#FF7A52; --c2:#3CC7BE; --c3:#8FA2FF; --c4:#E8B84A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A1A20; --surface:#12262E; --surface-2:#1A323C; --fg:#E8F1F3; --muted:#93AAB3;
+  --line:#24404B; --ctl:#5E7B87;
+  --accent:#FF7A52; --on-accent:#2A0E04;
+  --ok:#3CC7BE; --on-ok:#04201E;
+  --c1:#FF7A52; --c2:#3CC7BE; --c3:#8FA2FF; --c4:#E8B84A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font:16px/1.45 var(--font-body);
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-top:calc(16px + env(safe-area-inset-top, 0px));
+  padding-bottom:calc(108px + env(safe-area-inset-bottom, 0px));
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.brand{font:700 1.4rem/1.1 var(--font-display);letter-spacing:-.01em}
+.date{color:var(--muted);font-size:.92rem;margin-top:4px}
+.date::first-letter{text-transform:uppercase}
+#view{display:flex;flex-direction:column;gap:20px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;min-width:0}
+.h{font:700 1.05rem/1.2 var(--font-display)}
+.hint{color:var(--muted);font-size:.9rem}
+.rowh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+/* Aujourd'hui */
+.hero{display:flex;align-items:center;gap:18px;padding:18px}
+.ring{position:relative;flex:0 0 auto;width:120px;height:120px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring .track{fill:none;stroke:var(--surface-2);stroke-width:10}
+.ring .prog{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.ring.met .prog{stroke:var(--ok)}
+.ring .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .center b{font:700 2.1rem/1 var(--font-display);font-variant-numeric:tabular-nums}
+.ring .center small{font-size:.72rem;color:var(--muted);margin-top:3px}
+.hero-body{min-width:0}
+.hero-t{font:700 1.25rem/1.15 var(--font-display)}
+.hero-s{color:var(--muted);font-size:.9rem;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:.78rem;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--surface-2)}
+.group{display:flex;flex-direction:column;gap:8px}
+.group h2{font:600 .76rem/1 var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 4px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.action{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:10px 16px;text-align:left;border-top:1px solid var(--line)}
+.action:first-child{border-top:0}
+.box{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:2px solid var(--ctl);display:grid;place-items:center;color:transparent;transition:background .15s,border-color .15s,color .15s}
+.action[aria-checked="true"] .box{background:var(--ok);border-color:var(--ok);color:var(--on-ok)}
+.name{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
+.name small{display:block;color:var(--muted);font-size:.78rem;font-weight:400}
+.action[aria-checked="true"] .name{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.pill{flex:0 0 auto;font:600 .8rem var(--font-body);font-variant-numeric:tabular-nums;padding:4px 9px;border-radius:999px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.action[aria-checked="true"] .pill{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface))}
+.pop .box{animation:pop .3s ease-out}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.note{text-align:center;color:var(--muted);font-size:.92rem;padding:4px 0}
+.empty{text-align:center;color:var(--muted);padding:28px 18px;display:flex;flex-direction:column;align-items:center;gap:14px}
+
+/* Contrôles */
+.seg{display:flex;background:var(--surface-2);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:10px 8px;border-radius:9px;font-weight:600;font-size:.88rem;color:var(--muted);min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;font-weight:600;border:1px solid var(--ctl);background:var(--surface)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--accent);border-color:var(--accent)}
+.iconbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line)}
+.iconbtn:disabled{opacity:.35;cursor:default}
+.iconbtn svg{width:20px;height:20px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--ctl);border-radius:12px;overflow:hidden;background:var(--surface)}
+.stepper button{width:44px;height:44px;font-size:1.25rem;font-weight:600}
+.stepper output{min-width:64px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.fieldrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.fieldrow:first-child{border-top:0;padding-top:0}
+.fieldrow:last-child{padding-bottom:0}
+.fieldrow span{min-width:0}
+.editor{display:flex;flex-direction:column;gap:6px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.editrow{padding:0;border-top:1px solid var(--line)}
+.editrow .editor{border:0;border-radius:0}
+.editor label{font-size:.8rem;font-weight:600;color:var(--muted);margin-top:6px}
+.editor input,.editor select,.editor textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--ctl);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two>div{min-width:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.err{color:var(--accent);font-size:.85rem;min-height:1.2em}
+
+/* Bilans */
+.pnav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pnav .mid{text-align:center;min-width:0}
+.pnav .lbl{font:700 1.05rem var(--font-display)}
+.pnav .sub{font-size:.8rem;color:var(--muted)}
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));font-size:.88rem}
+.banner .btn{min-height:36px;padding:6px 12px;font-size:.85rem}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);padding:0}
+.kpi{padding:14px 10px;text-align:center;border-left:1px solid var(--line);min-width:0}
+.kpi:first-child{border-left:0}
+.kpi b{display:block;font:700 1.6rem/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:.76rem;color:var(--muted);margin-top:4px}
+.delta{font-size:.88rem;color:var(--muted);text-align:center}
+.delta.up{color:var(--ok);font-weight:600}
+.chart svg{display:block;width:100%;height:auto}
+.chart .axis{stroke:var(--line);stroke-width:1}
+.chart .goal{stroke:var(--ctl);stroke-width:1.5;stroke-dasharray:4 4}
+.chart .bar.met{fill:var(--ok)}
+.chart .bar.miss{fill:var(--accent)}
+.chart .bar.zero{fill:var(--ctl)}
+.chart .bar.fut{fill:var(--surface-2)}
+.chart text{font-family:var(--font-body);font-size:12px;fill:var(--muted)}
+.chart .v{fill:var(--fg);font-weight:600;text-anchor:middle}
+.chart .l{text-anchor:middle}
+.chart .l.now{fill:var(--accent);font-weight:700}
+.chart .gl{text-anchor:end;font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:baseline}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{text-align:center;font-size:.7rem;color:var(--muted);padding-bottom:2px}
+.cell{position:relative;aspect-ratio:1/1;border-radius:8px;background:color-mix(in srgb,var(--ok) calc(var(--lv,0) * 1%),var(--surface-2));padding:4px 5px;display:flex;flex-direction:column;justify-content:space-between;font-size:.68rem;min-width:0;max-width:100%}
+.cell b{font:700 .85rem var(--font-body);align-self:flex-end;font-variant-numeric:tabular-nums}
+.cell.hi{color:var(--on-ok)}
+.cell.fut{opacity:.4}
+.cell.now{box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.blank{background:none}
+.cell .dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.cell.hi .dot{background:var(--on-ok)}
+.rows{display:flex;flex-direction:column;gap:10px}
+.rw{display:grid;grid-template-columns:minmax(0,104px) 1fr auto;align-items:center;gap:10px;font-size:.88rem}
+.rw .t{min-width:0;overflow-wrap:anywhere}
+.rw .track{height:10px;border-radius:6px;background:var(--surface-2);overflow:hidden}
+.rw .fill{height:100%;border-radius:6px;background:var(--ctl)}
+.rw.best .fill{background:var(--ok)}
+.rw .n{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end}
+.wdc{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
+.wdc .v{font-size:.72rem;font-weight:600;font-variant-numeric:tabular-nums}
+.wdc .bar{width:100%;border-radius:6px 6px 2px 2px;background:var(--ctl)}
+.wdc.best .bar{background:var(--ok)}
+.wdc.low .bar{background:var(--accent)}
+.wdc .l{font-size:.75rem;color:var(--muted)}
+.insight{margin-top:12px;font-size:.92rem}
+
+/* Navigation */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;padding:8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));background:color-mix(in srgb,var(--surface) 94%,transparent);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.tabs-in{display:flex;width:100%;max-width:560px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;font-size:.74rem;font-weight:500;color:var(--muted);border-radius:10px;min-height:48px}
+.tab[aria-current="page"]{color:var(--accent);font-weight:600}
+.tab svg{width:22px;height:22px}
+@media (prefers-reduced-motion: reduce){
+  .ring .prog{transition:none}
+  .pop .box{animation:none}
+  .box{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <h1 class="brand">Petits Pas</h1>
+      <p class="date" id="date"></p>
+    </div>
+  </header>
+  <main id="view" aria-live="polite"></main>
+</div>
+<nav class="tabs" aria-label="Navigation principale">
+  <div class="tabs-in">
+    <button class="tab" data-act="tab" data-view="aujourdhui" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>Aujourd’hui</button>
+    <button class="tab" data-act="tab" data-view="bilans" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg>Bilans</button>
+    <button class="tab" data-act="tab" data-view="reglages" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Réglages</button>
+  </div>
+</nav>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Données par défaut ---------- */
+const KEY='petitspas.v1';
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+const CIRC=2*Math.PI*52;
+const CATS=[
+  {id:'matin',label:'Matin',color:'var(--c1)'},
+  {id:'mouvement',label:'Mouvement',color:'var(--c2)'},
+  {id:'esprit',label:'Esprit',color:'var(--c3)'},
+  {id:'soin',label:'Soin',color:'var(--c4)'},
+  {id:'autre',label:'Autre',color:'var(--ctl)'}
+];
+const catOf=id=>CATS.find(c=>c.id===id)||CATS[4];
+const DEFAULT_CONFIG={
+  actions:[
+    {id:'a_lever',name:'Se lever à l’heure du réveil',points:2,cat:'matin'},
+    {id:'a_eau',name:'Verre d’eau à jeun au réveil',points:1,cat:'matin'},
+    {id:'a_lit',name:'Faire son lit',points:1,cat:'matin'},
+    {id:'a_petit',name:'Petite séance de sport',points:3,cat:'mouvement'},
+    {id:'a_gros',name:'Grosse séance de sport',points:5,cat:'mouvement'},
+    {id:'a_pas',name:'10 000 pas',points:3,cat:'mouvement'},
+    {id:'a_med',name:'Méditation 10 min',points:3,cat:'esprit'},
+    {id:'a_lect',name:'Lire quelques pages',points:2,cat:'esprit'},
+    {id:'a_soin',name:'Soin pour soi',points:2,cat:'soin'}
+  ],
+  goal:{mode:'score',score:10,count:5,progress:10,daysPerWeek:5}
+};
+const LIM={score:[1,60,1],count:[1,20,1],daysPerWeek:[1,7,1],progress:[5,100,5]};
+const VIEWS=['aujourdhui','bilans','reglages'];
+const WD=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
+const WL=['L','M','M','J','V','S','D'];
+const DAYS_LONG=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MSL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const MS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+
+/* ---------- Utilitaires ---------- */
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addDays=(d,n)=>{const x=new Date(d.getTime());x.setDate(x.getDate()+n);return x};
+const mondayOf=d=>addDays(d,-((d.getDay()+6)%7));
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate(),12)};
+const fmt=n=>String(Math.round(n*10)/10).replace('.',',');
+const pt=n=>n>1?'pts':'pt';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtRange=(a,b)=>a.getTime()===b.getTime()?a.getDate()+' '+MS[a.getMonth()]:
+  (a.getMonth()===b.getMonth()?a.getDate()+' – '+b.getDate()+' '+MS[b.getMonth()]:a.getDate()+' '+MS[a.getMonth()]+' – '+b.getDate()+' '+MS[b.getMonth()]);
+
+const ICON_CHECK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const ICON_PREV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+const ICON_NEXT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+
+/* ---------- État ---------- */
+const state={
+  config:clone(DEFAULT_CONFIG),
+  days:{},
+  view:'aujourdhui',
+  period:'semaine',
+  offset:0,
+  demo:false,
+  demoDays:null,
+  editing:null,
+  confirmDel:null,
+  importing:false,
+  msg:'',
+  exportText:''
+};
+let lastToggled=null;
+let focusKey=null;
+let ringFrom=CIRC;
+let ringTarget=CIRC;
+let curDay=ymd(today());
+
+function recompute(s,done){
+  return {date:s,done:done,pts:done.reduce((t,d)=>t+d.p,0),n:done.length};
+}
+function cleanDay(s,d){
+  const done=((d&&Array.isArray(d.done))?d.done:[])
+    .filter(x=>x&&typeof x.id==='string')
+    .map(x=>({id:x.id.slice(0,40),p:clamp(parseInt(x.p,10)||0,0,50),c:CATS.some(c=>c.id===x.c)?x.c:'autre'}));
+  return recompute(s,done);
+}
+function normalizeConfig(c){
+  const out=clone(DEFAULT_CONFIG);
+  if(c&&Array.isArray(c.actions)){
+    out.actions=c.actions
+      .filter(a=>a&&typeof a.name==='string'&&typeof a.id==='string')
+      .map(a=>({id:a.id.slice(0,40),name:a.name.slice(0,60),points:clamp(parseInt(a.points,10)||1,1,20),cat:CATS.some(x=>x.id===a.cat)?a.cat:'autre'}));
+  }
+  if(c&&c.goal){
+    const g=c.goal;
+    out.goal={
+      mode:['score','count','progress'].indexOf(g.mode)>=0?g.mode:'score',
+      score:clamp(+g.score||10,1,60),
+      count:clamp(+g.count||5,1,20),
+      progress:clamp(+g.progress||10,5,100),
+      daysPerWeek:clamp(+g.daysPerWeek||5,1,7)
+    };
+  }
+  return out;
+}
+
+/* ---------- Sauvegarde sur l'appareil ---------- */
+let storageOk=true;
+function saveLocal(){
+  try{localStorage.setItem(KEY,JSON.stringify({v:1,config:state.config,days:state.days}));storageOk=true}
+  catch(e){storageOk=false}
+}
+function loadLocal(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(!raw) return;
+    const o=JSON.parse(raw);
+    if(o&&o.config) state.config=normalizeConfig(o.config);
+    if(o&&o.days){for(const k in o.days){if(DATE_RE.test(k)) state.days[k]=cleanDay(k,o.days[k])}}
+  }catch(e){}
+}
+const persistDay=saveLocal;
+const persistConfig=saveLocal;
+loadLocal();
+try{if(navigator.storage&&navigator.storage.persist) navigator.storage.persist()}catch(e){}
+
+function importBackup(){
+  const el=document.getElementById('f-import'),er=document.getElementById('f-ierr');
+  let o;
+  try{o=JSON.parse(el.value.trim())}catch(e){er.textContent='Ce texte n’est pas une sauvegarde valide.';return}
+  if(!o||typeof o!=='object'||!o.config||!o.days||typeof o.days!=='object'){er.textContent='Ce texte n’est pas une sauvegarde valide.';return}
+  state.config=normalizeConfig(o.config);
+  state.days={};
+  for(const k in o.days){if(DATE_RE.test(k)) state.days[k]=cleanDay(k,o.days[k])}
+  saveLocal();
+  state.importing=false;
+  state.msg='Sauvegarde restaurée.';
+  render();
+}
+function registerSW(){
+  if(!('serviceWorker' in navigator)) return;
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
+
+/* ---------- Objectifs et statistiques ---------- */
+const dayPts=(days,s)=>days[s]?days[s].pts:0;
+const dayN=(days,s)=>days[s]?days[s].n:0;
+function weekTotal(days,monday){let t=0;for(let i=0;i<7;i++)t+=dayPts(days,ymd(addDays(monday,i)));return t}
+function targetFor(days,date){
+  const g=state.config.goal;
+  if(g.mode==='count') return g.count;
+  if(g.mode==='progress'){
+    const prev=weekTotal(days,addDays(mondayOf(date),-7));
+    if(prev>0) return Math.max(1,Math.ceil(prev*(1+g.progress/100)/7));
+    return g.score;
+  }
+  return g.score;
+}
+const measure=(days,s)=>state.config.goal.mode==='count'?dayN(days,s):dayPts(days,s);
+const metOn=(days,date)=>measure(days,ymd(date))>=targetFor(days,date);
+function streak(days){
+  let d=today(),n=0;
+  if(!metOn(days,d)) d=addDays(d,-1);
+  while(n<3650&&metOn(days,d)){n++;d=addDays(d,-1)}
+  return n;
+}
+function record(days){let m=0;for(const k in days){if(days[k].pts>m) m=days[k].pts}return m}
+function rangeStats(days,dates){
+  const t=today();
+  let total=0,counted=0,met=0;
+  const byCat={};
+  dates.forEach(d=>{
+    if(d>t) return;
+    counted++;
+    const day=days[ymd(d)];
+    total+=day?day.pts:0;
+    if(metOn(days,d)) met++;
+    (day?day.done:[]).forEach(x=>{byCat[x.c]=(byCat[x.c]||0)+x.p});
+  });
+  return {total:total,counted:counted,met:met,avg:counted?total/counted:0,byCat:byCat};
+}
+
+/* ---------- Exemple fictif pour les bilans ---------- */
+function makeDemo(){
+  const out={};
+  let seed=11;
+  const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  const t=today();
+  const base=[0.62,0.6,0.56,0.58,0.5,0.42,0.36];
+  for(let i=70;i>=1;i--){
+    const d=addDays(t,-i);
+    const wd=(d.getDay()+6)%7;
+    const trend=0.72+((70-i)/70)*0.36;
+    const dip=(i>=33&&i<=39)?0.35:1;
+    const done=[];
+    state.config.actions.forEach(a=>{
+      const ease=a.points<=2?1.25:(a.points>=5?0.45:0.85);
+      if(rnd()<Math.min(0.95,base[wd]*trend*dip*ease)) done.push({id:a.id,p:a.points,c:a.cat});
+    });
+    out[ymd(d)]=recompute(ymd(d),done);
+  }
+  return out;
+}
+const reportDays=()=>state.demo&&state.demoDays?state.demoDays:state.days;
+const hasData=()=>Object.keys(state.days).some(k=>state.days[k].n>0);
+
+/* ---------- Vue : Aujourd'hui ---------- */
+function viewToday(){
+  const t=today(),s=ymd(t);
+  const day=state.days[s]||{done:[],pts:0,n:0};
+  const g=state.config.goal;
+  const target=targetFor(state.days,t);
+  const m=measure(state.days,s);
+  const isCount=g.mode==='count';
+  const unitWord=isCount?(target>1?'actions':'action'):pt(target);
+  const met=m>=target;
+  ringTarget=CIRC*(1-Math.min(1,m/target));
+  const remaining=target-m;
+  let head;
+  if(day.n===0) head='À toi de jouer';
+  else if(!met) head='Encore '+remaining+' '+(isCount?(remaining>1?'actions':'action'):pt(remaining));
+  else head=m>target?'Objectif dépassé':'Objectif atteint';
+  let sub=day.n+' action'+(day.n>1?'s':'')+' · '+day.pts+' '+pt(day.pts);
+  if(g.mode==='progress'&&weekTotal(state.days,addDays(mondayOf(t),-7))>0) sub+=' · calé sur la semaine passée (+'+g.progress+' %)';
+  const st=streak(state.days),rec=record(state.days),wk=weekTotal(state.days,mondayOf(t));
+  let chips='';
+  if(st>0) chips+='<span class="chip">Série · '+st+' j</span>';
+  if(rec>0) chips+='<span class="chip">Record · '+rec+' pts</span>';
+  chips+='<span class="chip">Semaine · '+wk+' pts</span>';
+
+  let h=(storageOk?'':'<div class="banner"><span>Les données ne peuvent pas être enregistrées sur cet appareil. Ouvre l’appli hors navigation privée.</span></div>')+'<section class="card hero">'
+    +'<div class="ring'+(met?' met':'')+'" role="img" aria-label="'+m+' sur '+target+' '+unitWord+'">'
+    +'<svg viewBox="0 0 128 128" aria-hidden="true"><circle class="track" cx="64" cy="64" r="52"/>'
+    +'<circle class="prog" cx="64" cy="64" r="52" style="stroke-dasharray:'+CIRC.toFixed(2)+';stroke-dashoffset:'+ringFrom.toFixed(2)+'"/></svg>'
+    +'<div class="center"><b>'+m+'</b><small>sur '+target+' '+unitWord+'</small></div></div>'
+    +'<div class="hero-body"><p class="hero-t">'+head+'</p><p class="hero-s">'+sub+'</p><div class="chips">'+chips+'</div></div>'
+    +'</section>';
+
+  const actions=state.config.actions;
+  if(!actions.length){
+    return h+'<section class="card empty"><p>Tu n’as pas encore d’actions à valider.</p><button class="btn primary" data-act="tab" data-view="reglages">Ajouter des actions</button></section>';
+  }
+  CATS.forEach(c=>{
+    const list=actions.filter(a=>a.cat===c.id);
+    if(!list.length) return;
+    h+='<section class="group"><h2>'+esc(c.label)+'</h2><div class="list">';
+    list.forEach(a=>{
+      const on=day.done.some(x=>x.id===a.id);
+      h+='<button class="action'+(lastToggled===a.id?' pop':'')+'" role="checkbox" aria-checked="'+on+'" data-act="toggle" data-id="'+esc(a.id)+'" data-fk="a:'+esc(a.id)+'">'
+        +'<span class="box">'+ICON_CHECK+'</span><span class="name">'+esc(a.name)+'</span><span class="pill">+'+a.points+'</span></button>';
+    });
+    h+='</div></section>';
+  });
+  if(day.n>0&&day.n===actions.length) h+='<p class="note">Tout est validé pour aujourd’hui.</p>';
+  return h;
+}
+function toggle(id){
+  const a=state.config.actions.find(x=>x.id===id);
+  if(!a) return;
+  const s=ymd(today());
+  const day=state.days[s]||{done:[]};
+  const done=day.done.slice();
+  const i=done.findIndex(d=>d.id===id);
+  if(i>=0) done.splice(i,1); else done.push({id:a.id,p:a.points,c:a.cat});
+  state.days[s]=recompute(s,done);
+  lastToggled=id;
+  persistDay(s);
+  render();
+}
+
+/* ---------- Vue : Bilans ---------- */
+function barChart(days,dates,lineVal){
+  const t=today();
+  const W=340,H=196,top=24,base=150,n=dates.length;
+  const vals=dates.map(d=>dayPts(days,ymd(d)));
+  const maxV=Math.max(lineVal||0,Math.max.apply(null,vals),4)*1.15;
+  const band=W/n,bw=Math.min(30,band*0.6);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Points par jour">';
+  s+='<line class="axis" x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'"/>';
+  dates.forEach((d,i)=>{
+    const v=vals[i],fut=d>t;
+    const x=i*band+(band-bw)/2;
+    const h=v>0?Math.max(3,(v/maxV)*(base-top)):0;
+    const cls=fut?'fut':(v===0?'zero':(metOn(days,d)?'met':'miss'));
+    const bh=(fut||v===0)?(fut?6:2):h;
+    s+='<rect class="bar '+cls+'" x="'+x.toFixed(1)+'" y="'+(base-bh).toFixed(1)+'" width="'+bw+'" height="'+bh.toFixed(1)+'" rx="3"/>';
+    if(v>0&&!fut) s+='<text class="v" x="'+(i*band+band/2).toFixed(1)+'" y="'+(base-h-6).toFixed(1)+'">'+v+'</text>';
+    const isNow=ymd(d)===ymd(t);
+    s+='<text class="l'+(isNow?' now':'')+'" x="'+(i*band+band/2).toFixed(1)+'" y="'+(base+18)+'">'+WL[(d.getDay()+6)%7]+'</text>';
+    s+='<text class="l'+(isNow?' now':'')+'" x="'+(i*band+band/2).toFixed(1)+'" y="'+(base+34)+'">'+d.getDate()+'</text>';
+  });
+  if(lineVal){
+    const y=base-(lineVal/maxV)*(base-top);
+    s+='<line class="goal" x1="0" x2="'+W+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'"/>';
+    s+='<text class="gl" x="'+(W-2)+'" y="'+(y-5).toFixed(1)+'">obj. '+lineVal+'</text>';
+  }
+  return s+'</svg>';
+}
+function kpis(st,len){
+  const g=state.config.goal;
+  return '<section class="card kpis">'
+    +'<div class="kpi"><b>'+st.total+'</b><span>points</span></div>'
+    +'<div class="kpi"><b>'+fmt(st.avg)+'</b><span>pts par jour</span></div>'
+    +'<div class="kpi"><b>'+st.met+' / '+st.counted+'</b><span>jours objectif'+(len===7?' · visé '+g.daysPerWeek:'')+'</span></div>'
+    +'</section>';
+}
+function deltaLine(total,prevTotal,what){
+  if(!(prevTotal>0)) return '';
+  const d=Math.round((total-prevTotal)/prevTotal*100);
+  if(d===0) return '<p class="delta">Identique à '+what+'</p>';
+  return '<p class="delta'+(d>0?' up':'')+'">'+(d>0?'↑ +':'↓ ')+d+' % par rapport à '+what+'</p>';
+}
+function catCard(byCat){
+  const keys=CATS.filter(c=>byCat[c.id]>0);
+  if(!keys.length) return '';
+  const mx=Math.max.apply(null,keys.map(c=>byCat[c.id]));
+  let h='<section class="card"><h2 class="h" style="margin-bottom:12px">Où vont tes points</h2><div class="rows">';
+  keys.forEach(c=>{
+    h+='<div class="rw"><span class="t">'+esc(c.label)+'</span><span class="track"><span class="fill" style="display:block;width:'+Math.round(byCat[c.id]/mx*100)+'%;background:'+c.color+'"></span></span><span class="n">'+byCat[c.id]+'</span></div>';
+  });
+  return h+'</div></section>';
+}
+function weekReport(days){
+  const t=today();
+  const start=addDays(mondayOf(t),7*state.offset);
+  const dates=Array.from({length:7},(_,i)=>addDays(start,i));
+  const st=rangeStats(days,dates);
+  const prevTotal=dates.slice(0,st.counted).reduce((s,d)=>s+dayPts(days,ymd(addDays(d,-7))),0);
+  const g=state.config.goal;
+  const lineVal=g.mode==='count'?null:targetFor(days,start);
+  const sub=state.offset===0?'Cette semaine':(state.offset===-1?'Semaine dernière':'');
+  let h=periodNav(fmtRange(dates[0],dates[6]),sub);
+  h+=kpis(st,7);
+  h+=deltaLine(st.total,prevTotal,'la semaine précédente');
+  h+='<section class="card chart">'+barChart(days,dates,lineVal)
+    +'<div class="legend"><span><i style="background:var(--ok)"></i>objectif atteint</span><span><i style="background:var(--accent)"></i>en dessous</span>'
+    +(g.mode==='count'?'<span>Barres : points · couleur : objectif d’actions</span>':'<span>Pointillés : objectif du jour</span>')+'</div></section>';
+  h+=catCard(st.byCat);
+  return h;
+}
+function monthReport(days){
+  const t=today();
+  const first=new Date(t.getFullYear(),t.getMonth()+state.offset,1,12);
+  const y=first.getFullYear(),mo=first.getMonth();
+  const len=new Date(y,mo+1,0).getDate();
+  const dates=Array.from({length:len},(_,i)=>new Date(y,mo,i+1,12));
+  const st=rangeStats(days,dates);
+  const prevMo=(mo+11)%12;
+  const prevDates=dates.slice(0,st.counted).map(d=>new Date(y,mo-1,d.getDate(),12)).filter(d=>d.getMonth()===prevMo);
+  const prevTotal=prevDates.reduce((s,d)=>s+dayPts(days,ymd(d)),0);
+  const sub=state.offset===0?'Ce mois-ci':(state.offset===-1?'Mois dernier':'');
+  let h=periodNav(MSL[mo]+' '+y,sub);
+  h+=kpis(st,len);
+  h+=deltaLine(st.total,prevTotal,'le mois précédent');
+  const vals=dates.map(d=>dayPts(days,ymd(d)));
+  const mx=Math.max(10,Math.max.apply(null,vals));
+  const lead=(first.getDay()+6)%7;
+  let cal='<div class="cal">'+WL.map(l=>'<div class="dow">'+l+'</div>').join('');
+  for(let i=0;i<lead;i++) cal+='<div class="cell blank"></div>';
+  dates.forEach((d,i)=>{
+    const fut=d>t,v=vals[i];
+    const lv=v>0?Math.max(14,Math.round(v/mx*100)):0;
+    const isMet=!fut&&metOn(days,d);
+    cal+='<div class="cell'+(fut?' fut':'')+(lv>55?' hi':'')+(ymd(d)===ymd(t)?' now':'')+'" style="--lv:'+lv+'">'
+      +(isMet?'<i class="dot"></i>':'')+'<span>'+(i+1)+'</span><b>'+(v>0?v:'')+'</b></div>';
+  });
+  cal+='</div>';
+  h+='<section class="card">'+cal+'<div class="legend"><span><i style="background:var(--ok)"></i>objectif atteint</span><span>Plus la case est foncée, plus le score est haut</span></div></section>';
+
+  const weeks=[];
+  let m0=mondayOf(dates[0]);
+  while(m0<=dates[len-1]){
+    const wd=Array.from({length:7},(_,i)=>addDays(m0,i)).filter(d=>d.getMonth()===mo&&d.getFullYear()===y);
+    const ws=rangeStats(days,wd);
+    if(ws.counted>0) weeks.push({label:fmtRange(wd[0],wd[wd.length-1]),total:ws.total,avg:ws.avg});
+    m0=addDays(m0,7);
+  }
+  if(weeks.length>0){
+    const wmax=Math.max.apply(null,weeks.map(w=>w.avg));
+    h+='<section class="card"><h2 class="h" style="margin-bottom:12px">Semaine par semaine</h2><div class="rows">';
+    weeks.forEach(w=>{
+      const best=weeks.length>1&&wmax>0&&w.avg===wmax;
+      h+='<div class="rw'+(best?' best':'')+'"><span class="t">'+esc(w.label)+'</span><span class="track"><span class="fill" style="display:block;width:'+(wmax>0?Math.round(w.avg/wmax*100):0)+'%"></span></span><span class="n">'+w.total+' pts</span></div>';
+    });
+    h+='</div><p class="hint" style="margin-top:10px">Les barres comparent la moyenne par jour, pour que les semaines incomplètes restent comparables.</p></section>';
+  }
+  h+=catCard(st.byCat);
+  return h;
+}
+function weekdayCard(days){
+  const keys=Object.keys(days).filter(k=>days[k].n>0).sort();
+  if(!keys.length) return '';
+  const t=today();
+  const first=new Date(+keys[0].slice(0,4),+keys[0].slice(5,7)-1,+keys[0].slice(8,10),12);
+  const tot=[0,0,0,0,0,0,0],cnt=[0,0,0,0,0,0,0];
+  let span=0;
+  for(let d=first;d<=t;d=addDays(d,1)){
+    const i=(d.getDay()+6)%7;
+    tot[i]+=dayPts(days,ymd(d));cnt[i]++;span++;
+  }
+  let h='<section class="card"><h2 class="h" style="margin-bottom:12px">Ton rythme de la semaine</h2>';
+  if(span<14) return h+'<p class="hint">Le rythme par jour de la semaine apparaît après 14 jours d’historique. Il t’aidera à repérer les moments où tu as le plus de place pour toi.</p></section>';
+  const avg=tot.map((v,i)=>cnt[i]?v/cnt[i]:0);
+  const mx=Math.max.apply(null,avg),mn=Math.min.apply(null,avg);
+  const bi=avg.indexOf(mx),li=avg.indexOf(mn);
+  h+='<div class="wd">';
+  avg.forEach((v,i)=>{
+    const ht=Math.max(4,Math.round(v/(mx||1)*84));
+    h+='<div class="wdc'+(i===bi?' best':(i===li?' low':''))+'"><span class="v">'+fmt(v)+'</span><span class="bar" style="height:'+ht+'px"></span><span class="l">'+WL[i]+'</span></div>';
+  });
+  h+='</div><p class="insight">Ton jour le plus fort : <strong>'+WD[bi]+'</strong> ('+fmt(mx)+' pts en moyenne). Le plus calme : <strong>'+WD[li]+'</strong> ('+fmt(mn)+' pts).</p></section>';
+  return h;
+}
+function periodNav(label,sub){
+  return '<div class="pnav"><button class="iconbtn" data-act="prev" data-fk="prev" aria-label="Période précédente">'+ICON_PREV+'</button>'
+    +'<div class="mid"><p class="lbl">'+esc(label)+'</p><p class="sub">'+esc(sub||'')+'&nbsp;</p></div>'
+    +'<button class="iconbtn" data-act="next" data-fk="next" aria-label="Période suivante"'+(state.offset>=0?' disabled':'')+'>'+ICON_NEXT+'</button></div>';
+}
+function viewBilans(){
+  if(!hasData()&&!state.demo){
+    return '<section class="card empty"><p>Les bilans se remplissent dès que tu valides ta première action. Ils montreront tes semaines, tes mois et les jours où tu marques le plus de points.</p>'
+      +'<button class="btn primary" data-act="demo">Voir un exemple</button></section>';
+  }
+  const days=reportDays();
+  let h='';
+  if(state.demo) h+='<div class="banner"><span>Exemple : ces données sont fictives.</span><button class="btn" data-act="demooff">Quitter l’exemple</button></div>';
+  h+='<div class="seg" role="group" aria-label="Période">'
+    +'<button data-act="period" data-p="semaine" data-fk="p:s" aria-pressed="'+(state.period==='semaine')+'">Semaine</button>'
+    +'<button data-act="period" data-p="mois" data-fk="p:m" aria-pressed="'+(state.period==='mois')+'">Mois</button></div>';
+  h+=state.period==='semaine'?weekReport(days):monthReport(days);
+  h+=weekdayCard(days);
+  return h;
+}
+
+/* ---------- Vue : Réglages ---------- */
+function stepper(key,val,suffix){
+  return '<div class="stepper"><button data-act="step" data-field="'+key+'" data-dir="-1" data-fk="f:'+key+':-1" aria-label="Diminuer">−</button>'
+    +'<output>'+val+(suffix||'')+'</output>'
+    +'<button data-act="step" data-field="'+key+'" data-dir="1" data-fk="f:'+key+':1" aria-label="Augmenter">+</button></div>';
+}
+function fieldRow(label,key,val,suffix){
+  return '<div class="fieldrow"><span>'+label+'</span>'+stepper(key,val,suffix)+'</div>';
+}
+function editor(a){
+  return '<form class="editor" data-form="action">'
+    +'<label for="f-name">Nom</label><input id="f-name" type="text" maxlength="60" autocomplete="off" value="'+esc(a?a.name:'')+'" placeholder="Ex. Étirements 5 min">'
+    +'<div class="two"><div><label for="f-pts">Points</label><input id="f-pts" type="number" inputmode="numeric" min="1" max="20" value="'+(a?a.points:2)+'"></div>'
+    +'<div><label for="f-cat">Catégorie</label><select id="f-cat">'+CATS.map(c=>'<option value="'+c.id+'"'+((a?a.cat:'matin')===c.id?' selected':'')+'>'+esc(c.label)+'</option>').join('')+'</select></div></div>'
+    +'<p class="err" id="f-err" role="alert"></p>'
+    +'<div class="btns"><button type="button" class="btn primary" data-act="save">Enregistrer</button><button type="button" class="btn" data-act="cancel">Annuler</button>'
+    +(a?(state.confirmDel===a.id?'<button type="button" class="btn danger" data-act="delok">Confirmer la suppression</button>':'<button type="button" class="btn danger" data-act="del">Supprimer</button>'):'')
+    +'</div></form>';
+}
+function viewReglages(){
+  const g=state.config.goal;
+  const modes=[['score','Régularité'],['count','Actions'],['progress','Progression']];
+  const hints={
+    score:'Une journée compte quand tu atteins ton nombre de points. Vise un certain nombre de jours par semaine.',
+    count:'Une journée compte quand tu valides assez d’actions, quel que soit leur poids.',
+    progress:'Chaque semaine, vise plus de points que la précédente. L’objectif du jour se cale sur la semaine passée.'
+  };
+  let h='<section class="stack"><h2 class="h">Mon objectif</h2>'
+    +'<div class="seg" role="group" aria-label="Type d’objectif">'
+    +modes.map(m=>'<button data-act="mode" data-mode="'+m[0]+'" data-fk="m:'+m[0]+'" aria-pressed="'+(g.mode===m[0])+'">'+m[1]+'</button>').join('')
+    +'</div><p class="hint">'+hints[g.mode]+'</p><div class="card">';
+  if(g.mode==='score') h+=fieldRow('Points à atteindre par jour','score',g.score,' pts');
+  if(g.mode==='count') h+=fieldRow('Actions à valider par jour','count',g.count,'');
+  if(g.mode==='progress'){
+    h+=fieldRow('Hausse visée par semaine','progress',g.progress,' %');
+    h+=fieldRow('Objectif de départ par jour','score',g.score,' pts');
+  }
+  h+=fieldRow('Jours objectif visés par semaine','daysPerWeek',g.daysPerWeek,' / 7');
+  h+='</div></section>';
+
+  h+='<section class="stack"><div class="rowh"><h2 class="h">Mes actions</h2><button class="btn" data-act="new" data-fk="new">Ajouter</button></div>';
+  if(state.editing==='new') h+=editor(null);
+  if(!state.config.actions.length&&state.editing!=='new') h+='<p class="hint">Aucune action pour l’instant. Ajoutes-en une pour commencer à marquer des points.</p>';
+  if(state.config.actions.length){
+    h+='<div class="list">';
+    state.config.actions.forEach(a=>{
+      if(state.editing===a.id) h+='<div class="editrow">'+editor(a)+'</div>';
+      else h+='<button class="action" data-act="edit" data-id="'+esc(a.id)+'" data-fk="e:'+esc(a.id)+'"><span class="name">'+esc(a.name)+'<small>'+esc(catOf(a.cat).label)+'</small></span><span class="pill">'+a.points+' '+pt(a.points)+'</span></button>';
+    });
+    h+='</div>';
+  }
+  h+='<p class="hint">Les points déjà gagnés les jours passés ne changent pas quand tu modifies une action.</p></section>';
+
+  h+='<section class="stack"><h2 class="h">Sauvegarde</h2>'
+    +'<p class="hint">Tes données restent sur ce téléphone. Copie une sauvegarde de temps en temps, par exemple dans tes notes, pour tout retrouver si tu changes de téléphone.</p>'
+    +'<div class="btns" style="margin-top:0"><button class="btn" data-act="export" data-fk="export">Copier ma sauvegarde</button>'
+    +'<button class="btn" data-act="importtoggle" data-fk="importtoggle">Restaurer</button></div>'
+    +(state.msg?'<p class="hint" role="status">'+esc(state.msg)+'</p>':'')
+    +(state.exportText?'<div class="editor"><label for="f-export">Sélectionne et copie tout ce texte</label><textarea id="f-export" rows="5" readonly>'+esc(state.exportText)+'</textarea></div>':'')
+    +(state.importing?'<div class="editor"><label for="f-import">Colle ta sauvegarde ici. Elle remplace les données actuelles.</label><textarea id="f-import" rows="5"></textarea><p class="err" id="f-ierr" role="alert"></p><div class="btns"><button class="btn primary" data-act="importgo">Restaurer</button><button class="btn" data-act="importtoggle">Annuler</button></div></div>':'')
+    +'</section>';
+  return h;
+}
+function saveAction(){
+  const errEl=document.getElementById('f-err');
+  const name=document.getElementById('f-name').value.trim().slice(0,60);
+  let pts=parseInt(document.getElementById('f-pts').value,10);
+  const cat=document.getElementById('f-cat').value;
+  if(!name){errEl.textContent='Donne un nom à l’action.';return}
+  if(!(pts>=1)) pts=1;
+  if(pts>20) pts=20;
+  const s=ymd(today());
+  if(state.editing==='new'){
+    state.config.actions.push({id:'a_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:name,points:pts,cat:cat});
+  }else{
+    const a=state.config.actions.find(x=>x.id===state.editing);
+    if(!a){state.editing=null;render();return}
+    a.name=name;a.points=pts;a.cat=cat;
+    const d=state.days[s];
+    if(d&&d.done.some(x=>x.id===a.id)){
+      state.days[s]=recompute(s,d.done.map(x=>x.id===a.id?{id:x.id,p:pts,c:cat}:x));
+      persistDay(s);
+    }
+  }
+  state.editing=null;state.confirmDel=null;
+  persistConfig();
+  render();
+}
+function deleteAction(){
+  const id=state.editing;
+  const s=ymd(today());
+  state.config.actions=state.config.actions.filter(a=>a.id!==id);
+  const d=state.days[s];
+  if(d&&d.done.some(x=>x.id===id)){
+    state.days[s]=recompute(s,d.done.filter(x=>x.id!==id));
+    persistDay(s);
+  }
+  state.editing=null;state.confirmDel=null;
+  persistConfig();
+  render();
+}
+
+/* ---------- Rendu ---------- */
+const $view=document.getElementById('view');
+function renderHeader(){
+  const t=today();
+  document.getElementById('date').textContent=DAYS_LONG[t.getDay()]+' '+t.getDate()+' '+MSL[t.getMonth()];
+}
+function render(){
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.view===state.view?'page':'false'));
+  renderHeader();
+  let html;
+  if(state.view==='bilans') html=viewBilans();
+  else if(state.view==='reglages') html=viewReglages();
+  else html=viewToday();
+  $view.innerHTML=html;
+  const prog=$view.querySelector('.ring .prog');
+  if(prog){
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{prog.style.strokeDashoffset=ringTarget.toFixed(2)}));
+    ringFrom=ringTarget;
+  }
+  lastToggled=null;
+  if(state.editing!==null){
+    const n=document.getElementById('f-name');
+    if(n&&!n.dataset.seen){n.dataset.seen='1';n.focus({preventScroll:false})}
+  }else if(focusKey){
+    const el=document.querySelector('[data-fk="'+focusKey+'"]');
+    if(el) el.focus({preventScroll:true});
+  }
+  focusKey=null;
+}
+function applyHash(){
+  const h=(location.hash||'').slice(1);
+  state.view=VIEWS.indexOf(h)>=0?h:'aujourdhui';
+}
+
+/* ---------- Événements ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(!b||b.disabled) return;
+  const act=b.dataset.act;
+  focusKey=b.dataset.fk||null;
+  state.msg='';
+  switch(act){
+    case 'tab':
+      state.editing=null;state.confirmDel=null;
+      if(location.hash.slice(1)===b.dataset.view){window.scrollTo(0,0);render()}
+      else location.hash=b.dataset.view;
+      break;
+    case 'toggle': toggle(b.dataset.id);break;
+    case 'mode':
+      state.config.goal.mode=b.dataset.mode;persistConfig();render();break;
+    case 'step':{
+      const f=b.dataset.field,l=LIM[f];
+      const v=clamp(state.config.goal[f]+(+b.dataset.dir)*l[2],l[0],l[1]);
+      if(v!==state.config.goal[f]){state.config.goal[f]=v;persistConfig()}
+      render();break;
+    }
+    case 'new': state.editing='new';state.confirmDel=null;render();break;
+    case 'edit': state.editing=b.dataset.id;state.confirmDel=null;render();break;
+    case 'cancel': state.editing=null;state.confirmDel=null;render();break;
+    case 'save': saveAction();break;
+    case 'del': state.confirmDel=state.editing;render();break;
+    case 'delok': deleteAction();break;
+    case 'period': state.period=b.dataset.p;state.offset=0;render();break;
+    case 'prev': if(state.offset>-200){state.offset--;render()}break;
+    case 'next': if(state.offset<0){state.offset++;render()}break;
+    case 'demo': state.demo=true;state.demoDays=makeDemo();state.offset=0;render();break;
+    case 'demooff': state.demo=false;state.demoDays=null;state.offset=0;render();break;
+    case 'export':{
+      const txt=JSON.stringify({app:'petits-pas',v:1,config:state.config,days:state.days});
+      const done=function(){state.msg='Sauvegarde copiée. Colle-la dans tes notes.';state.exportText='';render()};
+      const fail=function(){state.msg='';state.exportText=txt;render();const t=document.getElementById('f-export');if(t){t.focus();t.select()}};
+      try{
+        if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,fail);
+        else fail();
+      }catch(err){fail()}
+      break;
+    }
+    case 'importtoggle': state.importing=!state.importing;state.exportText='';render();break;
+    case 'importgo': importBackup();break;
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target&&e.target.dataset&&e.target.dataset.form==='action') saveAction();
+});
+window.addEventListener('hashchange',()=>{
+  applyHash();state.editing=null;state.confirmDel=null;state.importing=false;state.exportText='';state.msg='';
+  render();window.scrollTo(0,0);
+});
+function dayRollover(){
+  const n=ymd(today());
+  if(n!==curDay){curDay=n;ringFrom=CIRC;render()}
+}
+setInterval(dayRollover,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) dayRollover()});
+
+/* ---------- Démarrage ---------- */
+applyHash();
+render();
+registerSW();
+})();
+</script>
+</body>
+</html>
